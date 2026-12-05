@@ -63,7 +63,7 @@ transcripts, 267 speakers) is reported in §7.
 | Lexical (8) | words, utterances, mean utterance length, TTR, MATTR (window 25), Brunet's W, Honoré's R, mean word length |
 | Part of speech (8) | noun, verb, pronoun, adjective, adverb, determiner rates; pronoun:noun and verb:noun ratios (from the CHAT `%mor` tier) |
 | Disfluency (2) | filler rate, immediate word-repetition rate |
-| Semantic (2) | Cookie Theft information units (21 concepts, after Croisile et al. 1996) and information-unit density |
+| Semantic (2) | Cookie Theft information units (21 concepts, adapted from the list in Croisile et al. 1996, as also used by Fraser et al. 2016) and information-unit density |
 | Transcriber annotation (9) | rates of retracing `[/]`, reformulation `[//]`, fragments, pauses, word errors `[*]`, unintelligible words; proportion of incomplete, off-task `[+ exc]` and ungrammatical `[+ gram]` utterances |
 
 The annotation group depends on manual CHAT transcription and would not be
@@ -111,11 +111,13 @@ and without it.
   information.
 
 **Context.** These figures are in the range reported for text-only
-models on Pitt Cookie Theft and the derived ADReSS benchmark (e.g. the
-ADReSS 2020 linguistic baseline of 75% test accuracy, Luz et al. 2020;
-81.9% for 370 handcrafted features in Fraser et al. 2016; mid-to-high 80s
-for fine-tuned transformers). Direct comparison requires the official
-ADReSS train/test split (§7.1); please verify citations before use.
+models on Pitt Cookie Theft. Fraser et al. (2016) reached 81.92%
+(10-fold CV, logistic regression) with the 35 top-ranked of 370
+linguistic and acoustic features, selected inside each fold; with all 370
+features their accuracy fell to 58.51%. On the balanced ADReSS 2020
+benchmark the official linguistic baseline is 75.0% test accuracy (Luz et
+al. 2020). Direct comparison with those numbers requires the same split,
+which is done in §7.1.
 
 ---
 
@@ -299,11 +301,13 @@ Accuracy CI: Wilson; AUC CI: bootstrap over test speakers.
 * The results are consistent with the main Pitt study: text ≫ timing
   (62.5% test), fusion and handcrafted features ≈ TF-IDF, and removing
   the annotation codes costs a few points.
-* Context (verify before citing): fine-tuned transformers on ADReSS 2020
-  report roughly 83–90% test accuracy (e.g. Balagopalan et al. 2020;
-  Yuan et al. 2020, with pause information). The models here are
-  linear, small and interpretable, and sit between the challenge
-  baseline and those systems.
+* **Context (official test set, accuracy).** Challenge baselines
+  (Luz et al. 2020): linguistic 75.0% (LDA), acoustic 62.5%. Balagopalan
+  et al. (2020): fine-tuned BERT 83.3%, best feature-based model
+  (SVM-RBF) 81.3%. Yuan et al. (2020): 89.6% with ERNIE fine-tuned on
+  transcripts encoding pauses. The interpretable handcrafted model here
+  (81.3%) equals the best feature-based result of Balagopalan et al.; the
+  fine-tuned transformers are 2–8 points higher, i.e. 1–4 test speakers.
 
 ---
 
@@ -599,3 +603,71 @@ python significance.py [--cohort ad]             # §10  (after the audio run)
 python adress_benchmark.py                       # §7.1 (needs datasets/ADReSS-IS2020 + 2020Labels.txt)
 python make_figures.py                           # figures -> results/figures/
 ```
+
+---
+
+## References
+
+Verified against the paper or its publisher / index page (December 2026):
+
+* Balagopalan, A., Eyre, B., Rudzicz, F. & Novikova, J. (2020). To BERT or
+  not to BERT: Comparing speech and language-based approaches for
+  Alzheimer's disease detection. *Proc. Interspeech 2020*. arXiv:2008.01551.
+* Becker, J. T., Boller, F., Lopez, O. L., Saxton, J. & McGonigle, K. L.
+  (1994). The natural history of Alzheimer's disease: Description of study
+  cohort and accuracy of diagnosis. *Archives of Neurology*, 51, 585–594.
+  (Source of the Pitt corpus.)
+* Bouckaert, R. R. & Frank, E. (2004). Evaluating the replicability of
+  significance tests for comparing learning algorithms. *PAKDD 2004*,
+  LNCS 3056, 3–12. doi:10.1007/978-3-540-24775-3_3
+* Croisile, B., Ska, B., Brabant, M.-J., Duchene, A., Lepage, Y., Aimard,
+  G. & Trillet, M. (1996). Comparative study of oral and written picture
+  description in patients with Alzheimer's disease. *Brain and Language*,
+  53(1), 1–19. doi:10.1006/brln.1996.0033 ⁽ᵃ⁾
+* Fraser, K. C., Meltzer, J. A. & Rudzicz, F. (2016). Linguistic features
+  identify Alzheimer's disease in narrative speech. *Journal of
+  Alzheimer's Disease*, 49(2), 407–422. doi:10.3233/JAD-150520
+* Luz, S., Haider, F., de la Fuente, S., Fromm, D. & MacWhinney, B.
+  (2020). Alzheimer's dementia recognition through spontaneous speech:
+  The ADReSS challenge. *Proc. Interspeech 2020*. arXiv:2004.06833.
+* Nadeau, C. & Bengio, Y. (2003). Inference for the generalization error.
+  *Machine Learning*, 52, 239–281.
+* Yuan, J., Bian, Y., Cai, X., Huang, J., Ye, Z. & Church, K. (2020).
+  Disfluencies and fine-tuning pre-trained language models for detection
+  of Alzheimer's disease. *Proc. Interspeech 2020*, 2162–2166.
+  doi:10.21437/Interspeech.2020-2516
+* Yuan, J., Cai, X., Bian, Y., Ye, Z. & Church, K. (2021). Pauses for
+  detection of Alzheimer's disease. *Frontiers in Computer Science*, 2,
+  624488. doi:10.3389/fcomp.2020.624488 (extended version of the above).
+
+⁽ᵃ⁾ Author list beyond the first author taken from memory; check.
+
+Methods and tools used but not yet checked against the source (add DOIs
+from the publisher before submission):
+
+* Baevski, A., Zhou, H., Mohamed, A. & Auli, M. (2020). wav2vec 2.0: A
+  framework for self-supervised learning of speech representations.
+  *NeurIPS 2020*.
+* Brunet, E. (1978). *Le vocabulaire de Jean Giraudoux: structure et
+  évolution*. Slatkine. (Brunet's W)
+* Covington, M. A. & McFall, J. D. (2010). Cutting the Gordian knot: The
+  moving-average type–token ratio (MATTR). *Journal of Quantitative
+  Linguistics*, 17(2), 94–100.
+* Eyben, F. et al. (2016). The Geneva Minimalistic Acoustic Parameter Set
+  (GeMAPS) for voice research and affective computing. *IEEE Transactions
+  on Affective Computing*, 7(2), 190–202.
+* Goodglass, H. & Kaplan, E. (1983). *The Assessment of Aphasia and
+  Related Disorders* (Boston Diagnostic Aphasia Examination). Lea &
+  Febiger. (Cookie Theft picture)
+* Holm, S. (1979). A simple sequentially rejective multiple test
+  procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
+* Honoré, A. (1979). Some simple measures of richness of vocabulary.
+  *Association for Literary and Linguistic Computing Bulletin*, 7(2),
+  172–177. (Honoré's R)
+* MacWhinney, B. (2000). *The CHILDES Project: Tools for Analyzing Talk*
+  (3rd ed.). Lawrence Erlbaum. (CHAT transcription format)
+* Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C. &
+  Sutskever, I. (2023). Robust speech recognition via large-scale weak
+  supervision. *ICML 2023*. (Whisper)
+* Reimers, N. & Gurevych, I. (2019). Sentence-BERT: Sentence embeddings
+  using Siamese BERT-networks. *EMNLP-IJCNLP 2019*. (sentence-transformers / MiniLM embeddings)
