@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.part
+
+# ---------------------------------------------------------------------------
+# DementiaBank data: may NOT be redistributed (DementiaBank data use agreement).
+# Get it from https://dementia.talkbank.org with your own membership.
+# ---------------------------------------------------------------------------
+datasets/
+data/
+pitt_audio/
+*.zip
+*.cha
+*.wav
+*.mp3
+TalkBankDB_transcripts.xls
+
+# Per-participant outputs (participant IDs with diagnosis / age / sex,
+# per-recording features, per-participant predictions, ASR transcripts).
+# Regenerate them with the scripts; only summary tables are published.
+results/logs/
+results/*.npy
+results/features_*.csv
+results/multimodal_features_*.csv
+results/audio_*.csv
+results/oof_predictions_*.csv
+results/asr_whisper_*.jsonl
+results/asr_whisper_*_wer.csv
+
+# Thesis drafts (publish deliberately, not by default)
+*.pdf

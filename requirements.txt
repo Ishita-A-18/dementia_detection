@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+scikit-learn>=1.1      # StratifiedGroupKFold
+nltk                   # POS tagging of plain text (ASR / cross-corpus experiments)
+
+# optional
+sentence-transformers  # embeddings_baseline.py
+librosa                # acoustic features (multimodal_fusion.py --audio_dir)
+soundfile>=0.12        # reads .mp3 / .wav directly (libsndfile >= 1.1, no ffmpeg needed)
+torch                  # wav2vec2 embeddings (--wav2vec2)
+transformers           # wav2vec2 embeddings (--wav2vec2)
+opensmile              # eGeMAPS acoustic set (--acoustic egemaps)
