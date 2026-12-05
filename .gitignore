@@ -30,3 +30,4 @@ results/asr_whisper_*_wer.csv
 
 # Thesis drafts (publish deliberately, not by default)
 *.pdf
+!results/figures/*.pdf

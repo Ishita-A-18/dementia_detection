@@ -102,7 +102,8 @@ and without it.
 * Interpretable handcrafted features with logistic regression (78.0%,
   AUC 0.85) are close to bag-of-words TF-IDF (78.8%, AUC 0.86), and to
   frozen sentence embeddings. The differences between the best systems
-  (~1 accuracy point) are within about one standard deviation.
+  (~1 accuracy point) are within about one standard deviation and are
+  not statistically significant (§10).
 * Linear models do as well as or better than RBF-SVM / random forest,
   which is expected with ~440 training transcripts per fold.
 * Removing the manual-annotation features costs 2.5 accuracy points
@@ -114,7 +115,7 @@ models on Pitt Cookie Theft and the derived ADReSS benchmark (e.g. the
 ADReSS 2020 linguistic baseline of 75% test accuracy, Luz et al. 2020;
 81.9% for 370 handcrafted features in Fraser et al. 2016; mid-to-high 80s
 for fine-tuned transformers). Direct comparison requires the official
-ADReSS train/test split; please verify citations before use.
+ADReSS train/test split (§7.1); please verify citations before use.
 
 ---
 
@@ -249,6 +250,61 @@ Probable + possible AD (255 transcripts, 168 speakers) vs control (243,
   0.833, AUC 0.827 (95% CI 0.67–0.95); handcrafted accuracy 0.619, AUC 0.721
   (0.55–0.87). With only 42 Lu speakers these intervals are wide.
 
+### 7.1 ADReSS 2020 benchmark (official split)
+
+`adress_benchmark.py` → `results/adress_benchmark.csv`
+
+ADReSS 2020 (Luz et al. 2020) is a subset of Pitt Cookie Theft, balanced
+for age and gender: 108 training speakers (54 AD / 54 control) and 48 test
+speakers (24 / 24), one transcript each. Test labels from DementiaBank's
+`2020Labels.txt`. ADReSS writes fillers and word fragments in an older CHAT
+form (`&uh`, `&lit`); `dementia/adress.py` rewrites them to the Pitt
+convention so every feature has the same meaning.
+
+**Protocol.** Models are trained only on the ADReSS training set (the test
+speakers are also in Pitt, so no Pitt-trained model may be used). Each
+model is fitted once on all 108 training speakers and evaluated once on
+the test set; nothing is tuned on it. Cross-validation on the training set
+(10 × 10-fold) is reported alongside, as many ADReSS papers do. The
+pre-specified primary system is the best system of the main study (late
+fusion of handcrafted + TF-IDF + timing), fixed before the test set was
+used.
+
+| Model | Train CV acc. | Train CV AUC | **Test acc.** (correct / 48) | 95% CI | Test F1 | Test AUC [95% CI] | Sens. / Spec. |
+|---|---|---|---|---|---|---|---|
+| Handcrafted (29) | 0.811 ± 0.019 | 0.911 | **0.813** (39) | 0.68–0.90 | 0.800 | 0.875 [0.77, 0.96] | 0.75 / 0.88 |
+| Handcrafted w/o annotation (20) | 0.833 ± 0.025 | 0.909 | 0.750 (36) | 0.61–0.85 | 0.714 | 0.896 [0.80, 0.97] | 0.62 / 0.88 |
+| TF-IDF | 0.881 ± 0.009 | 0.960 | 0.771 (37) | 0.63–0.87 | 0.732 | 0.885 [0.78, 0.96] | 0.62 / 0.92 |
+| Speech timing (10) | 0.762 ± 0.019 | 0.804 | 0.625 (30) | 0.48–0.75 | 0.625 | 0.682 [0.52, 0.83] | 0.62 / 0.62 |
+| Late: handcrafted + TF-IDF | 0.864 ± 0.023 | 0.948 | 0.792 (38) | 0.66–0.88 | 0.773 | 0.889 [0.79, 0.97] | 0.71 / 0.88 |
+| **Late: handcrafted + TF-IDF + timing** (primary) | 0.881 ± 0.019 | 0.954 | **0.792** (38) | 0.66–0.88 | 0.783 | 0.859 [0.73, 0.96] | 0.75 / 0.83 |
+| Late, ASR-feasible: w/o annot. + TF-IDF + timing | 0.896 ± 0.010 | 0.955 | 0.771 (37) | 0.63–0.87 | 0.756 | 0.873 [0.76, 0.96] | 0.71 / 0.83 |
+
+Accuracy CI: Wilson; AUC CI: bootstrap over test speakers.
+
+**Observations**
+
+* The primary system reaches **79.2% test accuracy** (38/48), and the
+  interpretable handcrafted model alone 81.3% (39/48). Both are above the
+  official linguistic baseline of 75.0% (Luz et al. 2020), by 2–3 test
+  speakers. With 48 test speakers one speaker is 2.1 points and the 95%
+  intervals span ~0.65–0.90, so all text models are statistically
+  indistinguishable on this test set and none is clearly better than the
+  baseline.
+* **Train-CV overestimates test accuracy**, by up to 11 points for TF-IDF
+  (88.1% → 77.1%) — a gap also widely reported in the ADReSS literature.
+  Bag-of-words models fit speaker- and session-specific vocabulary
+  that transfers less well; the handcrafted features generalise best
+  (81.1% CV → 81.3% test).
+* The results are consistent with the main Pitt study: text ≫ timing
+  (62.5% test), fusion and handcrafted features ≈ TF-IDF, and removing
+  the annotation codes costs a few points.
+* Context (verify before citing): fine-tuned transformers on ADReSS 2020
+  report roughly 83–90% test accuracy (e.g. Balagopalan et al. 2020;
+  Yuan et al. 2020, with pause information). The models here are
+  linear, small and interpretable, and sit between the challenge
+  baseline and those systems.
+
 ---
 
 ## 8. Robustness to ASR errors (simulation)
@@ -354,10 +410,14 @@ model: sensitivity 0.768, specificity 0.850; AD-only: 0.827 / 0.900.
 * **Best overall system:** late fusion of handcrafted text features,
   TF-IDF and speech timing, with accuracy 80.4% / AUC 0.886 (dementia) and
   86.3% / AUC 0.939 (AD only). That is +0.025 / +0.019 AUC over the best
-  single modality (TF-IDF), and it is better in every repeat.
+  single modality (TF-IDF), and it is better in every repeat. With a
+  test that accounts for overlapping CV training sets this gain is only
+  borderline (§10).
 * **Timing adds consistent information beyond text.** Adding timing to the
   text-only late fusion improves AUC by +0.008 ± 0.002 (dementia) and
-  +0.010 ± 0.001 (AD only), positive in 10/10 repeats in both cohorts.
+  +0.010 ± 0.001 (AD only), positive in 10/10 repeats in both cohorts
+  (but not significant after correction, §10: the repeats share data, so
+  10/10 is not 10 independent confirmations).
   Adding it to TF-IDF alone gives +0.006 (10/10). The gain is small
   because timing alone is weak (AUC 0.69–0.72), but it is complementary.
 * **Early fusion does not help** (handcrafted + timing concatenated ≈
@@ -430,7 +490,9 @@ Paired AUC change from adding audio to the best text + timing system
   stronger ones, and with ~440 training transcripts per fold a 768-d
   embedding is hard to exploit even with strong regularisation.
 * **Likely reasons:** the Pitt recordings are 1980s–90s cassette audio
-  with varying microphones, rooms and noise, so voice-quality and spectral
+  with varying microphones, rooms and noise, and the versions used here
+  have been through DementiaBank's noise-reduction processing, which can
+  itself distort spectral and voice-quality measures, so voice-quality and spectral
   features are dominated by recording conditions; and much of what is
   dementia-related in the acoustics (slowness, pausing) is already captured
   by the timing features.
@@ -441,7 +503,67 @@ Paired AUC change from adding audio to the best text + timing system
 
 ---
 
-## 10. Limitations
+## 10. Statistical significance of the key comparisons
+
+`significance.py` → `results/significance_<cohort>.csv`
+
+Repeated cross-validation makes small differences look reliable: the 10
+repeats (and 50 folds) reuse the same transcripts, so "better in 10/10
+repeats" is not 10 independent confirmations. Each comparison was
+re-run on the same folds and tested two ways:
+
+* **Corrected repeated k-fold t-test** (Nadeau & Bengio 2003; Bouckaert &
+  Frank 2004) on the 50 per-fold differences, with the variance inflated
+  for the overlap between training sets (df = 49). This is the
+  conservative test, and it accounts for variability due to training.
+* **Speaker-level cluster bootstrap** (2000 resamples of speakers) of the
+  AUC difference, on out-of-fold scores averaged over the repeats. It
+  respects repeated visits but treats the fitted models as fixed, so it is
+  less conservative.
+
+p-values are Holm-corrected over the 9 comparisons within each cohort.
+
+| Comparison (A vs B) | Dementia ΔAUC | t-test p (Holm) | bootstrap 95% CI, p (Holm) | AD-only ΔAUC | t-test p (Holm) | bootstrap 95% CI, p (Holm) |
+|---|---|---|---|---|---|---|
+| TF-IDF vs handcrafted (29) | +0.009 | 0.62 (1.00) | [−0.019, +0.039], 0.53 (1.00) | +0.019 | 0.10 (0.38) | [−0.005, +0.043], 0.12 (0.37) |
+| Handcrafted with vs without annotation codes | +0.026 | 0.07 (0.53) | [+0.003, +0.050], 0.02 (0.19) | +0.031 | 0.010 (0.09) | [+0.012, +0.053], 0.002 (**0.016**) |
+| Best fusion (hand + TF-IDF + timing) vs TF-IDF | +0.025 | 0.04 (0.37) | [+0.006, +0.041], 0.004 (**0.036**) | +0.017 | 0.04 (0.19) | [+0.003, +0.032], 0.009 (0.06) |
+| Adding timing to hand + TF-IDF | +0.008 | 0.23 (0.93) | [−0.003, +0.019], 0.16 (0.64) | +0.009 | 0.15 (0.44) | [−0.000, +0.020], 0.05 (0.20) |
+| Full fusion vs ASR-feasible fusion | +0.011 | 0.11 (0.53) | [−0.001, +0.022], 0.06 (0.41) | +0.011 | 0.03 (0.17) | [+0.002, +0.020], 0.015 (0.09) |
+| Timing alone vs acoustic alone⁷ | +0.070 | 0.07 (0.53) | [−0.003, +0.137], 0.06 (0.41) | +0.098 | 0.02 (0.17) | [+0.010, +0.168], 0.03 (0.13) |
+| wav2vec2 alone vs acoustic alone⁷ | +0.051 | 0.07 (0.53) | [−0.002, +0.110], 0.06 (0.41) | +0.081 | 0.02 (0.13) | [+0.031, +0.145], 0.001 (**0.009**) |
+| Adding acoustic to best fusion⁷ | −0.001 | 0.91 (1.00) | [−0.009, +0.011], 0.93 (1.00) | −0.004 | 0.57 (0.63) | [−0.011, +0.005], 0.54 (0.54) |
+| Adding acoustic + wav2vec2 to best fusion⁷ | −0.009 | 0.31 (0.93) | [−0.025, +0.007], 0.30 (0.89) | −0.010 | 0.31 (0.63) | [−0.025, +0.005], 0.24 (0.48) |
+
+⁷ On the 549 / 495 transcripts with a recording.
+
+**What can and cannot be claimed**
+
+* **No difference between the text representations.** TF-IDF and the 29
+  interpretable features are statistically indistinguishable (p ≥ 0.10
+  uncorrected). The interpretable model can be preferred at no measurable
+  cost.
+* **Fusion helps, but modestly.** The best late fusion beats TF-IDF by
+  ~0.02 AUC; this is significant under the speaker bootstrap in the
+  dementia cohort (Holm p = 0.036) and borderline in the AD-only cohort,
+  but not under the corrected t-test. The most defensible wording is
+  "a small, consistent improvement", not "a significant improvement".
+* **The contribution of timing on top of text is not established.**
+  Positive in every repeat (§9.2), but not significant in either test.
+* **Transcriber annotation codes matter more than any modality added
+  afterwards** (+0.03 AUC; significant in the AD-only cohort under the
+  bootstrap). Correspondingly, the ASR-feasible fusion is ~0.01 AUC below
+  the full one, not significant after correction.
+* **Audio adds nothing**: the confidence intervals for adding acoustic or
+  wav2vec2 features are centred on zero or below.
+* Across 9 comparisons × 2 cohorts × 2 tests, **no difference survives
+  Holm correction under the corrected t-test.** With ~290 speakers, this
+  study can detect large effects (e.g. text vs speech, ΔAUC ≈ 0.2) but
+  not differences of 0.01–0.03 AUC between strong systems.
+
+---
+
+## 11. Limitations
 
 * **Simulated ASR.** Word errors are random rather than acoustically
   plausible. The definitive experiment is to transcribe the Pitt
@@ -450,14 +572,19 @@ Paired AUC change from adding audio to the best text + timing system
   varying conditions; the null result for acoustic / wav2vec2 features
   (§9.3) may not hold for modern, controlled recordings. Fine-tuning a
   speech model (rather than frozen embeddings) was not attempted.
-* **Not the ADReSS split.** Pitt is not age/gender balanced (addressed in
-  §5), and the results are not directly comparable to the ADReSS test set.
+* **Small benchmark test set.** The main Pitt results are not age/gender
+  balanced (addressed in §5); the balanced ADReSS benchmark (§7.1) has
+  only 48 test speakers, so its accuracies carry ±10-point intervals.
 * **Heterogeneous dementia group** (includes MCI and vascular); §7 reports
   the AD-only cohort.
 * **Repeated visits.** Speakers with more visits contribute more
   transcripts; grouping prevents leakage but does not reweight speakers.
 
-## 11. Reproducing
+## 12. Reproducing
+
+Figures (`results/figures/`, PNG + PDF): fig1 model comparison (AUC, both
+cohorts), fig2 ROC curves, fig3 permutation importance, fig4 group
+ablation, fig5 ASR robustness, fig6 significance forest plot.
 
 ```bash
 python dementia_detection_pipeline.py            # §3   (--cohort ad for §7)
@@ -468,4 +595,7 @@ python embeddings_baseline.py                    # §3 embeddings rows
 python asr_robustness.py                         # §8
 python multimodal_fusion.py [--cohort ad]        # §9.1-9.2
 python multimodal_fusion.py --audio_dir pitt_audio --wav2vec2 [--cohort ad]   # §9.3
+python significance.py [--cohort ad]             # §10  (after the audio run)
+python adress_benchmark.py                       # §7.1 (needs datasets/ADReSS-IS2020 + 2020Labels.txt)
+python make_figures.py                           # figures -> results/figures/
 ```

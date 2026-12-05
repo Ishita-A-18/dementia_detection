@@ -49,6 +49,10 @@ dementia_detection_pipeline.py  main text experiment
 multimodal_fusion.py          text + speech (timing / acoustic / wav2vec2) fusion
 feature_ablation.py           univariate stats, group ablation, permutation importance
 asr_robustness.py             simulated ASR errors, features re-extracted from noisy text
+asr_whisper.py                real ASR (faster-whisper) on the participant's speech, WER + classification
+adress_benchmark.py           ADReSS 2020 official train/test benchmark (dementia/adress.py loader)
+significance.py               corrected repeated-CV t-test + speaker bootstrap for key comparisons
+make_figures.py               thesis figures -> results/figures/
 embeddings_baseline.py        sentence-transformer embeddings
 cross_corpus_eval.py          train Pitt -> test Lu
 age_confound.py               age-only baseline + age-matched evaluation
