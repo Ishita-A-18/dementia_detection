@@ -172,7 +172,7 @@ def fig_asr():
     ax.set_xlabel("Word error rate (%)")
     ax.set_ylabel("AUC")
     ax.legend(loc="lower left", fontsize=7)
-    ax.set_title("Robustness to ASR errors (dementia cohort; simulated, fillers removed)", loc="left")
+    ax.set_title("Robustness to ASR errors: simulated (lines) vs real Whisper (stars), dementia cohort", loc="left")
     save(fig, "fig5_asr_robustness")
 
 

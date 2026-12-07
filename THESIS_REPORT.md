@@ -354,6 +354,71 @@ train and test on noisy text. The realised WER matched the target to within
   from NLTK here and from the CHAT %mor tier there; the difference is
   within noise.
 
+### 8b. Real ASR: Whisper small.en
+
+`asr_whisper.py` → `results/asr_whisper_<cohort>_small.en.csv`. The 549
+recordings were transcribed with Whisper small.en (faster-whisper, CPU,
+int8, greedy decoding, beam 1). Each participant utterance was cut from the
+recording using the CHAT time-stamps and transcribed on its own. The
+segmentation is therefore *oracle*: the manual transcript decides where the
+participant speaks and removes the investigator. Features are then
+re-extracted from the Whisper text: the 20 plain-text handcrafted features
+and TF-IDF. The CV setup is the same as in §3 (10 × 5-fold
+speaker-grouped). Transcribing 316 min of speech took 332 min on the laptop
+CPU.
+
+**Word error rate** (reference = participant words of the manual transcript):
+
+| | All | Dementia | Control |
+|---|---|---|---|
+| WER | 37.7% | 40.7% | 34.3% |
+| WER, fillers excluded | 35.9% | 39.0% | 32.5% |
+
+Whisper outputs almost no fillers: 71, against 1,817 in the reference.
+In the AD-only cohort WER is 38.3% overall and 42.6% for AD speakers. The
+per-recording WER varies widely (median 34%, interquartile range 22–54%).
+117 recordings have WER below 20%, and 27 are above 90%.
+
+**Classification, dementia cohort** (549 transcripts; AUC mean ± SD over 10
+repeats):
+
+| Model | Manual | ASR, train on ASR | ASR, train on manual |
+|---|---|---|---|
+| Handcrafted, text-only (20) | 0.831 ± 0.004 | 0.746 ± 0.005 | 0.753 ± 0.004 |
+| TF-IDF | 0.860 ± 0.004 | 0.798 ± 0.004 | 0.806 ± 0.004 |
+| Late: handcrafted + TF-IDF | 0.869 ± 0.004 | 0.807 ± 0.005 | 0.803 ± 0.004 |
+| Late: handcrafted + TF-IDF + timing | 0.875 ± 0.004 | **0.822 ± 0.005** | 0.818 ± 0.004 |
+| Speech timing alone | 0.687 ± 0.007 | | |
+
+Accuracy of the fused system: manual 80.3%, ASR 74.5% (train on ASR).
+
+**AD-only cohort** (495 transcripts): TF-IDF 0.919 → 0.868; fusion with
+timing 0.929 → **0.873** (79.6% accuracy).
+
+* **Real ASR costs about 0.05–0.08 AUC.** The best fully automatic system
+  (fusion with timing, trained on ASR text) reaches AUC 0.822 (dementia)
+  and 0.873 (AD only), against 0.875 and 0.929 on manual transcripts.
+* **The simulation predicted this well.** At the observed WER of about 38%,
+  the simulated curves (§8, fig5) give about 0.74 (handcrafted) and 0.82
+  (TF-IDF). Real ASR gives 0.746 and 0.798. Handcrafted features fall on
+  the simulated curve. TF-IDF does about 0.02 worse, which fits systematic
+  rather than random errors. A plausible cause, not tested here, is that
+  Whisper tends to turn disfluent speech into fluent text, which removes
+  some of the discriminative n-grams.
+* **TF-IDF is still more robust than handcrafted features** and is the
+  better text model under ASR.
+* **Training on ASR text does not help** (matched ≈ mismatched, within
+  ±0.01), as in the simulation.
+* **ASR errors are larger for the dementia group** (+6 WER points). The
+  WER itself is therefore partly a marker of impairment, but a matched
+  model can only use it indirectly through the text.
+* **Caveat: oracle segmentation and oracle timing.** The utterance
+  boundaries and the timing features come from the manual transcript. A
+  truly end-to-end system also needs voice-activity detection and speaker
+  diarisation (participant vs investigator). That would add its own errors,
+  so 0.822 is an upper bound for a fully automatic pipeline with this ASR
+  model.
+
 ---
 
 ## 9. Text + speech: multimodal fusion
@@ -430,8 +495,8 @@ model: sensitivity 0.768, specificity 0.850; AD-only: 0.827 / 0.900.
   separately trained per-modality models works better.
 * **A recording-plus-ASR system loses little:** without transcriber
   annotation the fused model still reaches AUC 0.875 / 0.928. Combined with
-  §8, this suggests a fully automatic pipeline is viable, though it needs
-  real ASR to confirm.
+  §8, this suggested a fully automatic pipeline is viable. Real Whisper ASR
+  (§8b) confirms it with a larger cost: AUC 0.822 / 0.873.
 
 ### 9.3 Acoustic and wav2vec2 features from the recordings
 
@@ -569,9 +634,11 @@ p-values are Holm-corrected over the 9 comparisons within each cohort.
 
 ## 11. Limitations
 
-* **Simulated ASR.** Word errors are random rather than acoustically
-  plausible. The definitive experiment is to transcribe the Pitt
-  recordings with a real ASR system and rerun §3.
+* **ASR.** The simulation (§8) uses random word errors. The real-ASR
+  experiment (§8b) uses a single, mid-sized model (Whisper small.en,
+  greedy decoding) with oracle utterance segmentation and oracle timing
+  features. Larger ASR models, ASR fine-tuned on elderly speech, and
+  automatic diarisation were not tested.
 * **Recording quality.** The Pitt audio is old cassette material with
   varying conditions; the null result for acoustic / wav2vec2 features
   (§9.3) may not hold for modern, controlled recordings. Fine-tuning a
@@ -597,6 +664,7 @@ python age_confound.py                           # §5   (after the pipeline)
 python cross_corpus_eval.py                      # §6
 python embeddings_baseline.py                    # §3 embeddings rows
 python asr_robustness.py                         # §8
+python asr_whisper.py --audio_dir pitt_audio --model small.en --beam_size 1 [--cohort ad]   # §8b (~5.5 h CPU)
 python multimodal_fusion.py [--cohort ad]        # §9.1-9.2
 python multimodal_fusion.py --audio_dir pitt_audio --wav2vec2 [--cohort ad]   # §9.3
 python significance.py [--cohort ad]             # §10  (after the audio run)
@@ -608,8 +676,16 @@ python make_figures.py                           # figures -> results/figures/
 
 ## References
 
-Verified against the paper or its publisher / index page (December 2026):
+All entries checked against the paper, the publisher / proceedings page or
+an index record (December 2026). ⚠ marks a detail that could not be
+confirmed; check it before submission.
 
+* Baevski, A., Zhou, Y., Mohamed, A. & Auli, M. (2020). wav2vec 2.0: A
+  framework for self-supervised learning of speech representations.
+  *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*.
+  arXiv:2006.11477. ⚠ Second author is "Yuhao Zhou" in the NeurIPS
+  proceedings and "Henry Zhou" on arXiv; use the form your style guide
+  prefers (NeurIPS is the version of record).
 * Balagopalan, A., Eyre, B., Rudzicz, F. & Novikova, J. (2020). To BERT or
   not to BERT: Comparing speech and language-based approaches for
   Alzheimer's disease detection. *Proc. Interspeech 2020*. arXiv:2008.01551.
@@ -618,20 +694,51 @@ Verified against the paper or its publisher / index page (December 2026):
   cohort and accuracy of diagnosis. *Archives of Neurology*, 51, 585–594.
   (Source of the Pitt corpus.)
 * Bouckaert, R. R. & Frank, E. (2004). Evaluating the replicability of
-  significance tests for comparing learning algorithms. *PAKDD 2004*,
-  LNCS 3056, 3–12. doi:10.1007/978-3-540-24775-3_3
-* Croisile, B., Ska, B., Brabant, M.-J., Duchene, A., Lepage, Y., Aimard,
-  G. & Trillet, M. (1996). Comparative study of oral and written picture
-  description in patients with Alzheimer's disease. *Brain and Language*,
-  53(1), 1–19. doi:10.1006/brln.1996.0033 ⁽ᵃ⁾
+  significance tests for comparing learning algorithms. In *Advances in
+  Knowledge Discovery and Data Mining (PAKDD 2004)*, LNCS 3056, 3–12.
+  doi:10.1007/978-3-540-24775-3_3
+* Brunet, E. (1978). *Le vocabulaire de Jean Giraudoux: structure et
+  évolution*. Genève: Slatkine. (Brunet's W)
+* Covington, M. A. & McFall, J. D. (2010). Cutting the Gordian knot: The
+  moving-average type–token ratio (MATTR). *Journal of Quantitative
+  Linguistics*, 17(2), 94–100. ⚠ DOI not confirmed (look up on Taylor &
+  Francis / Crossref).
+* Croisile, B. et al. (1996). Comparative study of oral and written
+  picture description in patients with Alzheimer's disease. *Brain and
+  Language*, 53(1), 1–19. doi:10.1006/brln.1996.0033 ⚠ Co-authors not
+  confirmed (likely Ska, Brabant, Duchêne, Lepage, Aimard & Trillet; check
+  on PubMed).
+* Eyben, F., Scherer, K. R., Schuller, B. W., Sundberg, J., André, E.,
+  Busso, C., Devillers, L. Y., Epps, J., Laukka, P., Narayanan, S. S. &
+  Truong, K. P. (2016). The Geneva Minimalistic Acoustic Parameter Set
+  (GeMAPS) for voice research and affective computing. *IEEE Transactions
+  on Affective Computing*, 7(2), 190–202. doi:10.1109/TAFFC.2015.2457417
 * Fraser, K. C., Meltzer, J. A. & Rudzicz, F. (2016). Linguistic features
   identify Alzheimer's disease in narrative speech. *Journal of
   Alzheimer's Disease*, 49(2), 407–422. doi:10.3233/JAD-150520
+* Goodglass, H. & Kaplan, E. (1983). *The Assessment of Aphasia and
+  Related Disorders* (2nd ed.; Boston Diagnostic Aphasia Examination).
+  (Cookie Theft picture.) ⚠ Publisher (Lea & Febiger) not confirmed.
+* Holm, S. (1979). A simple sequentially rejective multiple test
+  procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
+  JSTOR 4615733.
+* Honoré, A. (1979). Some simple measures of richness of vocabulary.
+  *Association for Literary and Linguistic Computing Bulletin*, 7(2),
+  172–177. (Honoré's R)
 * Luz, S., Haider, F., de la Fuente, S., Fromm, D. & MacWhinney, B.
   (2020). Alzheimer's dementia recognition through spontaneous speech:
   The ADReSS challenge. *Proc. Interspeech 2020*. arXiv:2004.06833.
+* MacWhinney, B. (2000). *The CHILDES Project: Tools for Analyzing Talk*
+  (3rd ed.). Mahwah, NJ: Lawrence Erlbaum Associates. (CHAT format)
 * Nadeau, C. & Bengio, Y. (2003). Inference for the generalization error.
   *Machine Learning*, 52, 239–281.
+* Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C. &
+  Sutskever, I. (2023). Robust speech recognition via large-scale weak
+  supervision. *Proc. 40th International Conference on Machine Learning
+  (ICML 2023)*, PMLR 202, 28492–28518. (Whisper)
+* Reimers, N. & Gurevych, I. (2019). Sentence-BERT: Sentence embeddings
+  using Siamese BERT-networks. *Proc. EMNLP-IJCNLP 2019*, 3982–3992.
+  doi:10.18653/v1/D19-1410 (sentence-transformers / MiniLM embeddings)
 * Yuan, J., Bian, Y., Cai, X., Huang, J., Ye, Z. & Church, K. (2020).
   Disfluencies and fine-tuning pre-trained language models for detection
   of Alzheimer's disease. *Proc. Interspeech 2020*, 2162–2166.
@@ -639,35 +746,3 @@ Verified against the paper or its publisher / index page (December 2026):
 * Yuan, J., Cai, X., Bian, Y., Ye, Z. & Church, K. (2021). Pauses for
   detection of Alzheimer's disease. *Frontiers in Computer Science*, 2,
   624488. doi:10.3389/fcomp.2020.624488 (extended version of the above).
-
-⁽ᵃ⁾ Author list beyond the first author taken from memory; check.
-
-Methods and tools used but not yet checked against the source (add DOIs
-from the publisher before submission):
-
-* Baevski, A., Zhou, H., Mohamed, A. & Auli, M. (2020). wav2vec 2.0: A
-  framework for self-supervised learning of speech representations.
-  *NeurIPS 2020*.
-* Brunet, E. (1978). *Le vocabulaire de Jean Giraudoux: structure et
-  évolution*. Slatkine. (Brunet's W)
-* Covington, M. A. & McFall, J. D. (2010). Cutting the Gordian knot: The
-  moving-average type–token ratio (MATTR). *Journal of Quantitative
-  Linguistics*, 17(2), 94–100.
-* Eyben, F. et al. (2016). The Geneva Minimalistic Acoustic Parameter Set
-  (GeMAPS) for voice research and affective computing. *IEEE Transactions
-  on Affective Computing*, 7(2), 190–202.
-* Goodglass, H. & Kaplan, E. (1983). *The Assessment of Aphasia and
-  Related Disorders* (Boston Diagnostic Aphasia Examination). Lea &
-  Febiger. (Cookie Theft picture)
-* Holm, S. (1979). A simple sequentially rejective multiple test
-  procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
-* Honoré, A. (1979). Some simple measures of richness of vocabulary.
-  *Association for Literary and Linguistic Computing Bulletin*, 7(2),
-  172–177. (Honoré's R)
-* MacWhinney, B. (2000). *The CHILDES Project: Tools for Analyzing Talk*
-  (3rd ed.). Lawrence Erlbaum. (CHAT transcription format)
-* Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C. &
-  Sutskever, I. (2023). Robust speech recognition via large-scale weak
-  supervision. *ICML 2023*. (Whisper)
-* Reimers, N. & Gurevych, I. (2019). Sentence-BERT: Sentence embeddings
-  using Siamese BERT-networks. *EMNLP-IJCNLP 2019*. (sentence-transformers / MiniLM embeddings)
